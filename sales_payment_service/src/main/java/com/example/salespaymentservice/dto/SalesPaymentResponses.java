@@ -70,4 +70,23 @@ public final class SalesPaymentResponses {
             String bankAccountName, String bankAccountNumber, String bankName,
             Refund.Status status, LocalDateTime refundedAt
     ) {}
+
+    public record PromotionCalculationResponse(
+            String promoCode,
+            String promoName,
+            Promotion.DiscountType discountType,
+            BigDecimal orderAmount,
+            BigDecimal baseDiscountAmount,
+            BigDecimal extraTierDiscountPercent,
+            BigDecimal extraTierDiscountAmount,
+            BigDecimal totalDiscountAmount,
+            BigDecimal finalAmount,
+            boolean eligible,
+            String message
+    ) {}
+
+    public record ExpireHoldsResponse(
+            int expiredCount,
+            java.util.List<String> expiredHoldCodes
+    ) {}
 }

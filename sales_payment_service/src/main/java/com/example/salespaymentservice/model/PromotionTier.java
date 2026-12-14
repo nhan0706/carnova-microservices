@@ -28,6 +28,12 @@ public class PromotionTier {
     protected PromotionTier() {
     }
 
+    public PromotionTier(Promotion promotion, Long membershipTierId, BigDecimal extraDiscountPercent) {
+        this.promotion = promotion;
+        this.membershipTierId = membershipTierId;
+        this.extraDiscountPercent = extraDiscountPercent != null ? extraDiscountPercent : BigDecimal.ZERO;
+    }
+
     public Long getId() { return id; }
     public Promotion getPromotion() { return promotion; }
     public Long getMembershipTierId() { return membershipTierId; }
