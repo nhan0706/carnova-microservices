@@ -67,6 +67,24 @@ public class Promotion {
     protected Promotion() {
     }
 
+    public Promotion(String code, String name, String description, DiscountType discountType,
+                     BigDecimal discountValue, BigDecimal maxDiscountAmount, BigDecimal minOrderAmount,
+                     Integer usageLimit, LocalDateTime startDate, LocalDateTime endDate, Audience audience) {
+        this.code = code;
+        this.name = name;
+        this.description = description;
+        this.discountType = discountType != null ? discountType : DiscountType.FIXED_AMOUNT;
+        this.discountValue = discountValue != null ? discountValue : BigDecimal.ZERO;
+        this.maxDiscountAmount = maxDiscountAmount;
+        this.minOrderAmount = minOrderAmount != null ? minOrderAmount : BigDecimal.ZERO;
+        this.usageLimit = usageLimit;
+        this.usedCount = 0;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.audience = audience != null ? audience : Audience.PUBLIC;
+        this.active = true;
+    }
+
     public Long getId() { return id; }
     public String getCode() { return code; }
     public String getName() { return name; }

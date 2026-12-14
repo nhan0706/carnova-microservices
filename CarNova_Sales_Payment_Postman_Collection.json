@@ -1,0 +1,194 @@
+{
+  "info": {
+    "name": "CarNova — Sales & Payment Service (Tuần 2 + Tuần 3)",
+    "description": "Postman Collection đầy đủ cho Sales & Payment Service (Port 8082, Redis 7 Docker) + Vehicle Service (Port 8084).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "salesUrl", "value": "http://localhost:8082" },
+    { "key": "vehicleUrl", "value": "http://localhost:8084" }
+  ],
+  "item": [
+    {
+      "name": "1. Inquiries (Tư vấn)",
+      "item": [
+        {
+          "name": "GET Danh sách tư vấn",
+          "request": { "method": "GET", "url": "{{salesUrl}}/api/inquiries" }
+        },
+        {
+          "name": "GET Chi tiết tư vấn (ID = 1)",
+          "request": { "method": "GET", "url": "{{salesUrl}}/api/inquiries/1" }
+        },
+        {
+          "name": "POST Tạo yêu cầu tư vấn (201)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listingId\": 1,\n  \"customerUserId\": 21,\n  \"fullName\": \"Nguyễn Thành Nhân\",\n  \"phone\": \"0987654321\",\n  \"email\": \"nhan@example.com\",\n  \"inquiryType\": \"PRICE_QUOTE\",\n  \"message\": \"Tôi muốn nhận báo giá lăn bánh và ưu đãi trả góp.\"\n}"
+            },
+            "url": "{{salesUrl}}/api/inquiries"
+          }
+        },
+        {
+          "name": "[Tuần 3] PATCH Gán nhân viên xử lý tư vấn",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignedStaffId\": 10\n}"
+            },
+            "url": "{{salesUrl}}/api/inquiries/1/assign"
+          }
+        },
+        {
+          "name": "[Tuần 3] PATCH Cập nhật trạng thái & ghi chú tư vấn",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"QUALIFIED\",\n  \"staffReplyNotes\": \"Đã gọi tư vấn, khách hẹn xem xe cuối tuần.\"\n}"
+            },
+            "url": "{{salesUrl}}/api/inquiries/1/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Test Drives (Lái thử — OpenFeign)",
+      "item": [
+        {
+          "name": "GET Danh sách lịch lái thử (branchId=1)",
+          "request": { "method": "GET", "url": "{{salesUrl}}/api/test-drives?branchId=1" }
+        },
+        {
+          "name": "[Tuần 3] POST Đặt lịch lái thử hợp lệ (OpenFeign 8084 -> 201)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerUserId\": 21,\n  \"trimId\": 1,\n  \"branchId\": 1,\n  \"scheduledAt\": \"2026-12-25T09:30:00\",\n  \"durationMinutes\": 45,\n  \"driverLicenseNumber\": \"790123456789\",\n  \"customerNotes\": \"Muốn lái thử bản cao cấp\"\n}"
+            },
+            "url": "{{salesUrl}}/api/test-drives"
+          }
+        },
+        {
+          "name": "[Tuần 3] POST Đặt lịch sai chi nhánh (OpenFeign -> 404)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerUserId\": 21,\n  \"trimId\": 1,\n  \"branchId\": 9999,\n  \"scheduledAt\": \"2026-12-26T09:30:00\"\n}"
+            },
+            "url": "{{salesUrl}}/api/test-drives"
+          }
+        },
+        {
+          "name": "[Tuần 3] PATCH Xác nhận / cập nhật lịch lái thử",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"salesUserId\": 10,\n  \"staffNotes\": \"Đã xếp xe lái thử tại showroom Quận 1\"\n}"
+            },
+            "url": "{{salesUrl}}/api/test-drives/1/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Promotions (Khuyến mãi — Redis Cache)",
+      "item": [
+        {
+          "name": "[Tuần 3] GET Danh sách khuyến mãi active (Redis Cache)",
+          "request": { "method": "GET", "url": "{{salesUrl}}/api/promotions?activeOnly=true" }
+        },
+        {
+          "name": "[Tuần 3] POST Tạo khuyến mãi mới + ưu đãi hạng (Evict Cache)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"CARNOVA2026\",\n  \"name\": \"Ưu đãi cuối năm CarNova 2026\",\n  \"description\": \"Giảm 5% tối đa 50 triệu + thêm 2% cho hạng VIP\",\n  \"discountType\": \"PERCENTAGE\",\n  \"discountValue\": 5.00,\n  \"maxDiscountAmount\": 50000000,\n  \"minOrderAmount\": 300000000,\n  \"usageLimit\": 100,\n  \"startDate\": \"2026-12-01T00:00:00\",\n  \"endDate\": \"2026-12-31T23:59:59\",\n  \"audience\": \"PUBLIC\",\n  \"tierRules\": [\n    { \"membershipTierId\": 4, \"extraDiscountPercent\": 2.00 }\n  ]\n}"
+            },
+            "url": "{{salesUrl}}/api/promotions"
+          }
+        },
+        {
+          "name": "[Tuần 3] POST Tính toán giảm giá theo hạng thành viên",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"promoCode\": \"CARNOVA2026\",\n  \"orderAmount\": 800000000,\n  \"membershipTierId\": 4\n}"
+            },
+            "url": "{{salesUrl}}/api/promotions/calculate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Vehicle Holds (Giữ xe — Redis Lock & Scheduler)",
+      "item": [
+        {
+          "name": "GET Danh sách giữ xe ACTIVE",
+          "request": { "method": "GET", "url": "{{salesUrl}}/api/vehicle-holds?status=ACTIVE" }
+        },
+        {
+          "name": "[Tuần 3] POST Giữ xe mới (Redis Lock -> 201, gọi lại -> 409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": 8888,\n  \"customerUserId\": 21,\n  \"salesUserId\": 10,\n  \"depositRequired\": 20000000,\n  \"holdReason\": \"Khách giữ xe 48h để chuẩn bị hồ sơ vay\",\n  \"holdHours\": 48\n}"
+            },
+            "url": "{{salesUrl}}/api/vehicle-holds"
+          }
+        },
+        {
+          "name": "[Tuần 3] GET Chi tiết giữ xe theo ID",
+          "request": { "method": "GET", "url": "{{salesUrl}}/api/vehicle-holds/1" }
+        },
+        {
+          "name": "[Tuần 3] PATCH Nhả giữ xe (ACTIVE -> RELEASED)",
+          "request": { "method": "PATCH", "url": "{{salesUrl}}/api/vehicle-holds/1/release" }
+        },
+        {
+          "name": "[Tuần 3] POST Quét & nhả các lượt giữ xe quá hạn",
+          "request": { "method": "POST", "url": "{{salesUrl}}/api/vehicle-holds/expire-overdue" }
+        }
+      ]
+    },
+    {
+      "name": "5. Orders, Payments & Vehicle Service (8084)",
+      "item": [
+        {
+          "name": "GET Danh sách đơn hàng",
+          "request": { "method": "GET", "url": "{{salesUrl}}/api/orders" }
+        },
+        {
+          "name": "GET Danh sách thanh toán",
+          "request": { "method": "GET", "url": "{{salesUrl}}/api/payments" }
+        },
+        {
+          "name": "GET [Vehicle 8084] Danh sách hãng xe",
+          "request": { "method": "GET", "url": "{{vehicleUrl}}/api/brands" }
+        },
+        {
+          "name": "GET [Vehicle 8084] Danh sách chi nhánh",
+          "request": { "method": "GET", "url": "{{vehicleUrl}}/api/branches" }
+        }
+      ]
+    }
+  ]
+}

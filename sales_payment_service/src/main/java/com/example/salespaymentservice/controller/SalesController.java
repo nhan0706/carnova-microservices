@@ -22,6 +22,7 @@ public class SalesController {
         this.service = service;
     }
 
+    // --- Inquiries ---
     @GetMapping("/inquiries")
     public List<SalesPaymentResponses.InquiryResponse> listInquiries(
             @RequestParam(required = false) Inquiry.Status status) {
@@ -40,6 +41,21 @@ public class SalesController {
         return ResponseEntity.created(URI.create("/api/inquiries/" + saved.id())).body(saved);
     }
 
+    @PatchMapping("/inquiries/{id}/assign")
+    public SalesPaymentResponses.InquiryResponse assignInquiry(
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody SalesPaymentRequests.AssignInquiry request) {
+        return service.assignInquiry(id, request);
+    }
+
+    @PatchMapping("/inquiries/{id}/status")
+    public SalesPaymentResponses.InquiryResponse updateInquiryStatus(
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody SalesPaymentRequests.UpdateInquiryStatus request) {
+        return service.updateInquiryStatus(id, request);
+    }
+
+    // --- Test Drive Bookings ---
     @GetMapping("/test-drives")
     public List<SalesPaymentResponses.TestDriveResponse> listTestDrives(
             @RequestParam(required = false) @Positive Long branchId) {
@@ -51,18 +67,70 @@ public class SalesController {
         return service.getTestDrive(id);
     }
 
-    @GetMapping("/vehicle-holds")
-    public List<SalesPaymentResponses.VehicleHoldResponse> listVehicleHolds(
-            @RequestParam(required = false) VehicleHold.Status status) {
-        return service.listVehicleHolds(status);
+    @PostMapping("/test-drives")
+    public ResponseEntity<SalesPaymentResponses.TestDriveResponse> createTestDrive(
+            @Valid @RequestBody SalesPaymentRequests.CreateTestDrive request) {
+        SalesPaymentResponses.TestDriveResponse saved = service.createTestDrive(request);
+        return ResponseEntity.created(URI.create("/api/test-drives/" + saved.id())).body(saved);
     }
 
+    @PatchMapping("/test-drives/{id}/status")
+    public SalesPaymentResponses.TestDriveResponse updateTestDriveStatus(
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody SalesPaymentRequests.UpdateTestDriveStatus request) {
+        return service.updateTestDriveStatus(id, request);
+    }
+
+    // --- Promotions (Redis Cache) ---
     @GetMapping("/promotions")
     public List<SalesPaymentResponses.PromotionResponse> listPromotions(
             @RequestParam(defaultValue = "false") boolean activeOnly) {
         return service.listPromotions(activeOnly);
     }
 
+    @PostMapping("/promotions")
+    public ResponseEntity<SalesPaymentResponses.PromotionResponse> createPromotion(
+            @Valid @RequestBody SalesPaymentRequests.CreatePromotion request) {
+        SalesPaymentResponses.PromotionResponse saved = service.createPromotion(request);
+        return ResponseEntity.created(URI.create("/api/promotions/" + saved.id())).body(saved);
+    }
+
+    @PostMapping("/promotions/calculate")
+    public SalesPaymentResponses.PromotionCalculationResponse calculatePromotion(
+            @Valid @RequestBody SalesPaymentRequests.CalculatePromotion request) {
+        return service.calculatePromotion(request);
+    }
+
+    // --- Vehicle Holds (Redis Distributed Lock + Auto-Expire Scheduler) ---
+    @GetMapping("/vehicle-holds")
+    public List<SalesPaymentResponses.VehicleHoldResponse> listVehicleHolds(
+            @RequestParam(required = false) VehicleHold.Status status) {
+        return service.listVehicleHolds(status);
+    }
+
+    @GetMapping("/vehicle-holds/{id}")
+    public SalesPaymentResponses.VehicleHoldResponse getVehicleHold(@PathVariable @Positive Long id) {
+        return service.getVehicleHold(id);
+    }
+
+    @PostMapping("/vehicle-holds")
+    public ResponseEntity<SalesPaymentResponses.VehicleHoldResponse> createVehicleHold(
+            @Valid @RequestBody SalesPaymentRequests.CreateVehicleHold request) {
+        SalesPaymentResponses.VehicleHoldResponse saved = service.createVehicleHold(request);
+        return ResponseEntity.created(URI.create("/api/vehicle-holds/" + saved.id())).body(saved);
+    }
+
+    @PatchMapping("/vehicle-holds/{id}/release")
+    public SalesPaymentResponses.VehicleHoldResponse releaseVehicleHold(@PathVariable @Positive Long id) {
+        return service.releaseVehicleHold(id);
+    }
+
+    @PostMapping("/vehicle-holds/expire-overdue")
+    public SalesPaymentResponses.ExpireHoldsResponse expireOverdueHolds() {
+        return service.expireOverdueHolds();
+    }
+
+    // --- Orders & Handovers ---
     @GetMapping("/orders")
     public List<SalesPaymentResponses.OrderResponse> listOrders(
             @RequestParam(required = false) @Positive Long customerUserId) {
